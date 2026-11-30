@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>منصة مدارس النبلاء الأهلية النموذجية</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=El+Messiri:wght@400;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, query, orderBy, setDoc, getDoc, where } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyDCIEiyK09j6vUh871eds7aQ4R8x3AdGLw",
+        authDomain: "wahj-5.firebaseapp.com",
+        projectId: "wahj-5",
+        storageBucket: "wahj-5.firebasestorage.app",
+        messagingSenderId: "773407223372",
+        appId: "1:773407223372:web:99fe224668c105e60c4ee9",
+        measurementId: "G-CQC779QHC8"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    window.db = db;
+    window.fireStoreFns = { collection, addDoc, getDocs, deleteDoc, doc, query, orderBy, setDoc, getDoc, where };
+    
+    if(typeof initApp === 'function') {
+        initApp();
+    }
+</script>
+</head>
+<body>
+
+<!-- Offline Connection Banner -->
+<div id="offlineBanner" class="offline-banner">
+    ⚠️ لا يتوفر اتصال بالانترنت، يرجى الاتصال بالانترنت لكي يعمل التطبيق بشكل صحيح
+</div>
+
+<!-- Edit Item Modal -->
+<div id="editModal" class="modal-overlay hidden">
+    <div class="modal-box" style="max-width: 420px; text-align: right;">
+        <h3 id="editModalHeader" style="text-align: center;">✏️ تعديل المحتوى</h3>
+        <input type="hidden" id="editColName">
+        <input type="hidden" id="editItemId">
+        <div id="editTitleBox">
+            <label style="font-size:12px; font-weight:700;">العنوان / المادة / الاسم:</label>
+            <input type="text" id="editTitleInput">
+        </div>
+        <div id="editDetailsBox" style="margin-top:8px;">
+            <label style="font-size:12px; font-weight:700;">التفاصيل / النص (يدعم الأسطر الفارغة):</label>
+            <textarea id="editDetailsInput" rows="5"></textarea>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:12px;">
+            <button class="add-btn" style="margin:0; flex:1;" onclick="saveEditedItem()">💾 حفظ التعديل</button>
+            <button onclick="closeEditModal()" style="background:#e2e8f0; color:#334155; flex:1;">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<!-- Onboarding Registration Modal (Name Only) -->
+<div id="userModal" class="modal-overlay hidden" style="backdrop-filter: blur(5px);">
+    <div class="modal-box" style="max-width: 380px; text-align: right;">
+        <div style="text-align: center; margin-bottom: 10px;">
+            <img src="https://i.postimg.cc/149fVzKk/IMG-20261102-054517.jpg" alt="شعار" style="width: 50px; height: 50px; border-radius: 50%; border: 2px solid var(--primary);">
+            <h3 style="margin: 5px 0 2px; color: var(--primary-dark);">أهلاً بك في مدارس النبلاء</h3>
+            <p style="font-size: 11.5px; color: var(--muted); margin: 0;">يرجى إدخال اسمك لبدء استخدام المنصة</p>
+        </div>
+        
+        <label style="font-size:11.5px; font-weight:700;">الاسم:</label>
+        <input type="text" id="regFullName" placeholder="اكتب اسمك..." style="margin-bottom:12px;">
+
+        <button class="add-btn" onclick="submitRegistration()" style="margin:0; padding: 11px;">حفظ وبدء الاستخدام ✨</button>
+    </div>
+</div>
+
+<header>
+    <div class="header-top-bar">
+        <div></div>
+        <button class="header-admin-btn" onclick="openAdminPanel()">
+            ⚙️ لوحة الإدارة
+        </button>
+    </div>
+
+    <div class="school-brand-box">
+        <img src="https://i.postimg.cc/149fVzKk/IMG-20261102-054517.jpg" alt="شعار مدارس النبلاء" class="school-logo">
+        <div>
+            <h1>مدارس النبلاء الأهلية النموذجية</h1>
+            <p class="motto">« معاً وسوياً لنصنع نبلاء الأمة من جديد »</p>
+        </div>
+    </div>
+    
+    <div id="userWelcomeBar" class="user-welcome-bar hidden">
+        <span>مرحباً بك: <b id="displayName"></b> (<span id="displayUsername" style="color:#a7f3d0;"></span>)</span>
+        <button class="change-name-btn" onclick="promptChangeName()">تغيير البيانات</button>
+    </div>
+</header>
+
+<div class="container">
+    <div class="card" id="mainViewCard">
+        <div id="dynamicContent"></div>
+    </div>
+</div>
+
+<!-- Bottom Navigation Bar: 4 buttons (الرئيسية، القواعد، الرسائل، الإعدادات) -->
+<nav class="bottom-nav">
+    <div class="bottom-nav-item" onclick="currentView='home'; render();">
+        <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <span>الرئيسية</span>
+    </div>
+    <div class="bottom-nav-item" onclick="currentView='rules'; render();">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+        <span>القواعد</span>
+    </div>
+    <div class="bottom-nav-item" onclick="currentView='complaints'; render();">
+        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+        <span>الرسائل</span>
+    </div>
+    <div class="bottom-nav-item" onclick="currentView='settings'; render();">
+        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c-.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+        <span>الإعدادات</span>
+    </div>
+</nav>
+
+<footer>
+    <div class="credits-card">
+        <div class="dev-badge">✨ تطوير سحر فهد</div>
+        <p class="school-copy">جميع الحقوق محفوظة © مدارس النبلاء الأهلية النموذجية 2026</p>
+    </div>
+</footer>
+<script src="script.js"></script>
+</body>
+</html>
